@@ -451,7 +451,7 @@ const PROFILS = {
   'FORM01': {
     nom: 'Fontaine Emilie',
     acces: 'total',
-    onglets: ['dashboard','emargement','apprenants','fc','groupes','recap','drive'],
+    onglets: ['dashboard','emargement','apprenants','fc','groupes','recap'], // onglet Drive retiré le 26/11/2026
     fcIds: null, // tous
     debut: null, fin: null // illimité
   },
@@ -465,12 +465,26 @@ const PROFILS = {
   'FORM03': {
     nom: 'Faconnier Elodie',
     acces: 'partiel',
-    onglets: ['dashboard','emargement','apprenants','fc','groupes','drive'],
+    onglets: ['dashboard','emargement','apprenants','fc','groupes'],
     fcIds: null, // tous
     joursAutorises: ['2026-08-03','2026-08-04','2026-08-05','2026-08-10','2026-08-11','2026-08-12'],
     debut: '2026-08-03', fin: '2026-08-12'
+  },
+  // Gabriel contresigne les stagiaires FC du Nord (Saint-Denis), depuis le 01/12/2026.
+  'FORM04': {
+    nom: 'Go Gabriel',
+    acces: 'fc-nord',
+    onglets: ['dashboard','fc'],
+    fcIds: null,
+    secteur: 'nord',
+    debut: null, fin: null
   }
 };
+// Cloisonnement des stagiaires FC par antenne (fiche sans secteur = Sud) :
+// FORM04 ne voit que le Nord ; les autres formatrices ne voient pas les FC du Nord,
+// pour que leur signature globale ne contresigne jamais quelqu'un qu'elles n'ont pas formé.
+// Les alternants ne changent pas (SG01, Nord, reste contresignée par Émilie).
+function secteurFiche(f){ return (f && f.secteur === 'nord') ? 'nord' : 'sud'; }
 
 const profil = PROFILS[userId] || PROFILS['FORM01'];
 // L'identifiant manquait : chaque formatrice cherchait alors le paraphe de
@@ -694,6 +708,13 @@ async function chargerAlternants() {
   allStages = [];
   if (stgSnap && stgSnap.exists()) {
     stgSnap.forEach(function(child) { const st = child.val(); st.id = child.key; allStages.push(st); });
+  }
+  if (profil.secteur === 'nord') {
+    allAlternants = [];
+    allStages = [];
+    allFC = allFC.filter(function(f){ return secteurFiche(f) === 'nord'; });
+  } else {
+    allFC = allFC.filter(function(f){ return secteurFiche(f) !== 'nord'; });
   }
   window.allStages = allStages;
 
@@ -1524,12 +1545,9 @@ async function ouvrirFiche(alt) {
   document.getElementById('ficheMaitre').textContent = alt.maitre || '—';
   document.getElementById('ficheContrat').textContent = alt.debut + ' → ' + alt.fin;
   document.getElementById('ficheJour').textContent = alt.jourCentre + ' · ' + alt.heures;
-  // Dossier Drive
-  const dossierLink = alt.documents && alt.documents.dossier ? alt.documents.dossier : null;
+  // Dossier Drive retiré le 26/11/2026 : la ligne reste cachée
   const dossierRow = document.getElementById('ficheDossierRow');
-  const dossierA = document.getElementById('ficheDossierLink');
-  if (dossierLink && dossierRow) { dossierRow.style.display='flex'; dossierA.href=dossierLink; console.log('Drive link:', dossierLink); }
-  else { dossierRow.style.display='none'; }
+  if (dossierRow) dossierRow.style.display='none';
   seances = getSeances(alt);
   const today = new Date(); today.setHours(0,0,0,0);
   semIdx = 0;
