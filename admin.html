@@ -264,7 +264,7 @@
             </optgroup>
           </select>
         </div>
-        <div class="form-field"><label class="form-label">✉️ Adresse Google (pour le partage Drive)</label><input class="form-input" id="formEmail" type="email" placeholder="prenom.nom@gmail.com" style="text-transform:none;" /></div>
+        <div class="form-field"><label class="form-label">✉️ Adresse e-mail</label><input class="form-input" id="formEmail" type="email" placeholder="prenom.nom@gmail.com" style="text-transform:none;" /></div>
         <div class="form-field"><label class="form-label">📍 Antenne</label><select class="form-select" id="formSecteur"><option value="sud">Sud — Saint-Joseph</option><option value="nord">Nord–Est–Ouest — Saint-Denis</option></select></div>
         <div class="form-field"><label class="form-label">Entreprise</label><input class="form-input" id="formEntreprise" placeholder="Nom de l'entreprise" /></div>
         <div class="form-field"><label class="form-label">Maître d'apprentissage</label><input class="form-input" id="formMaitre" placeholder="Prénom Nom" /></div>
@@ -312,7 +312,7 @@
         <div class="card-title" id="fcFormTitre">➕ Nouveau stagiaire FC</div>
         <div class="form-field"><label class="form-label">Identifiant</label><input class="form-input" id="fcFormId" placeholder="Ex: ML02" maxlength="10" /></div>
         <div class="form-field"><label class="form-label">Nom complet</label><input class="form-input" id="fcFormNom" placeholder="Prénom Nom" /></div>
-        <div class="form-field"><label class="form-label">✉️ Adresse Google (pour le partage Drive)</label><input class="form-input" id="fcFormEmail" type="email" placeholder="prenom.nom@gmail.com" style="text-transform:none;" /></div>
+        <div class="form-field"><label class="form-label">✉️ Adresse e-mail</label><input class="form-input" id="fcFormEmail" type="email" placeholder="prenom.nom@gmail.com" style="text-transform:none;" /></div>
         <div class="form-field"><label class="form-label">📍 Antenne</label><select class="form-select" id="fcFormSecteur"><option value="sud">Sud — Saint-Joseph</option><option value="nord">Nord–Est–Ouest — Saint-Denis</option></select></div>
         <div class="form-field"><label class="form-label">Formation</label>
           <select class="form-select" id="fcFormFormation">
@@ -983,7 +983,7 @@ function ouvrirFormModif(alt){
   document.getElementById('altListeView').style.display='none';
   document.getElementById('altFormView').style.display='block';
   const sectionDocs=document.getElementById('sectionDocs');
-  sectionDocs.style.display='block';
+  sectionDocs.style.display='none'; // Dossier Drive retiré le 26/11/2026 (l'application reste émargement + contact)
   document.getElementById('docDossier').value=(alt.documents&&alt.documents.dossier)?alt.documents.dossier:'';
 }
 
@@ -2058,7 +2058,7 @@ function ouvrirFormFC(fc){
   document.getElementById('fcFormView').style.display='block';
   document.querySelector('#stagiairesfc > div:first-child').style.display='none';
   const sectionDocsFC=document.getElementById('sectionDocsFC');
-  sectionDocsFC.style.display=fc?'block':'none';
+  sectionDocsFC.style.display='none'; // Dossier Drive retiré le 26/11/2026
   document.getElementById('fcFormEmail').value=(fc&&fc.email)||'';
   document.getElementById('fcFormSecteur').value=fc?(fc.secteur||'sud'):monSecteur;
   if(fc) document.getElementById('docDossierFC').value=(fc.documents&&fc.documents.dossier)?fc.documents.dossier:'';
@@ -2238,7 +2238,7 @@ function ouvrirFormStage(st){
   document.getElementById('btnSupprimerStage').style.display = st ? 'block' : 'none';
   document.getElementById('btnAttestationStage').style.display = st ? 'block' : 'none';
   document.getElementById('btnEmargementStage').style.display = st ? 'block' : 'none';
-  document.getElementById('sectionDocsStage').style.display = st ? 'block' : 'none';
+  document.getElementById('sectionDocsStage').style.display = 'none'; // Dossier Drive retiré le 26/11/2026
   document.getElementById('sectionContresign').style.display = st ? 'block' : 'none';
   if (st) chargerContresign(st);
   document.getElementById('docDossierStage').value = st && st.documents ? (st.documents.dossier||'') : '';
@@ -2960,7 +2960,7 @@ async function attestationAssiduiteFC(fc){
 /* ==========================================================================
    CONTRÔLE DES DOSSIERS
    Repère les oublis de saisie avant qu'ils ne posent problème :
-   lien Drive partagé par deux personnes, dates manquantes, groupe absent,
+   dates manquantes, groupe absent,
    adresse e-mail erronée, doublons de nom.
    Le contrôle des signatures est séparé car il lit tout l'historique.
    ========================================================================== */
@@ -2992,30 +2992,12 @@ function ctrlAnalyser(){
         .concat(fcs.map(function(a){ return {p:a, fc:true}; }))
         .concat(stgs.map(function(a){ return {p:a, fc:false, stage:true}; }));
 
-  // --- Liens Drive partagés par plusieurs personnes -----------------------
-  var parLien = {};
-  tous.forEach(function(x){
-    var l = ctrlNormLien(x.p.documents && x.p.documents.dossier);
-    if(!l) return;
-    (parLien[l] = parLien[l] || []).push(x.p.nom || x.p.id);
-  });
-  Object.keys(parLien).forEach(function(l){
-    if(parLien[l].length > 1){
-      anomalies.push({
-        grave: true,
-        titre: 'Même dossier Drive pour ' + parLien[l].length + ' personnes',
-        detail: parLien[l].join(', ') + ' — chacun doit avoir son propre dossier.'
-      });
-    }
-  });
-
   // --- Contrôles par personne ---------------------------------------------
   tous.forEach(function(x){
     var p = x.p, nom = p.nom || p.id;
     var qui = nom + ' · ' + p.id + (x.fc ? ' (FC)' : (x.stage ? ' (stage)' : ''));
     var manques = [];
 
-    if(!(p.documents && p.documents.dossier)) manques.push('dossier Drive');
     if(!ctrlEmailValide(p.email))            manques.push(p.email ? 'adresse e-mail invalide' : 'adresse e-mail');
     if(!p.formation)                         manques.push('formation');
     if(!x.fc && !x.stage && !p.jourCentre)     manques.push('jour de centre');
@@ -3054,7 +3036,7 @@ function ctrlAnalyser(){
       anomalies.push({
         grave: true,
         titre: 'Même adresse pour ' + parMail[e].length + ' personnes',
-        detail: e + ' — ' + parMail[e].join(', ') + '. Le partage Drive ira au mauvais compte.'
+        detail: e + ' — ' + parMail[e].join(', ') + '. Les courriels iront à la mauvaise personne.'
       });
     }
   });
@@ -3271,6 +3253,15 @@ function remplirCadres(doc, y, liste){
 // Les signatures globales de la formatrice sont stockées en "global_sign_<horodatage>".
 function estImageSig(v){ return typeof v==='string' && v.indexOf('data:image')===0; }
 function estSigGlobale(v){ return typeof v==='string' && v.indexOf('global_sign_')===0; }
+// Absence dans les PDF : motif et justificatif, au lieu d'un simple « Absent »
+// (demande d'Alex du 2 décembre 2026, cas de Loelia le 9 novembre : arrêt maladie justifié).
+function libelleAbsence(data){
+  var m = data && data.motif ? String(data.motif) : '';
+  return m ? ('Absent · ' + m).substring(0, 22) : 'Absent(e)';
+}
+function mentionJustif(data){
+  return (data && data.justificatif) ? 'Abs. justifiée' : 'Abs. non justifiée';
+}
 function dessinerSignature(doc, val, x, y, VERT, GRIS){
   if (estImageSig(val)) {
     try { doc.addImage(val,'JPEG',x-2,y+1,22,8); return; }
@@ -3426,7 +3417,7 @@ async function exporterPDFAdmin() {
       if(s.absent){doc.setTextColor(...ROUGE);doc.text('Absent(e)',80,y+6);doc.setTextColor(...GRIS);doc.text(motif.substring(0,25),110,y+6);}
       else{doc.setTextColor(...VERT);doc.text('Présent(e)',80,y+6);doc.setTextColor(...GRIS);doc.text('—',110,y+6);}
       if(s.data.matin_alt&&!s.absent){try{dessinerSignature(doc,s.data.matin_alt,145,y,null,null); if(false) doc.addImage(s.data.matin_alt,'JPEG',143,y+1,22,8);}catch(e){doc.setTextColor(...VERT);doc.text('Signe',145,y+6);}}
-      else{doc.setTextColor(s.absent?ROUGE[0]:GRIS[0],s.absent?ROUGE[1]:GRIS[1],s.absent?ROUGE[2]:GRIS[2]);doc.text(s.absent?'Absent':'En attente',145,y+6);}
+      else{doc.setTextColor(s.absent?ROUGE[0]:GRIS[0],s.absent?ROUGE[1]:GRIS[1],s.absent?ROUGE[2]:GRIS[2]);doc.text(s.absent?mentionJustif(s.data):'En attente',145,y+6);}
       if(s.data.matin_form&&!s.absent){try{dessinerSignature(doc,s.data.matin_form,172,y,null,null); if(false) doc.addImage(s.data.matin_form,'JPEG',170,y+1,22,8);}catch(e){doc.setTextColor(...VERT);doc.text('Signe',172,y+6);}}
       else{doc.setTextColor(s.absent?ROUGE[0]:GRIS[0],s.absent?ROUGE[1]:GRIS[1],s.absent?ROUGE[2]:GRIS[2]);doc.text(s.absent?'Absent':'En attente',172,y+6);}
       doc.setDrawColor(230,230,230);doc.line(15,y+10,195,y+10);y+=10;
@@ -3612,7 +3603,7 @@ async function exporterPDFAdminPersonne(alt) {
     doc.setFont('helvetica','normal'); doc.setTextColor(...GRIS);
     doc.text(s.mode==='presentiel'?'Présentiel':s.mode==='distanciel'?'Distanciel':'—',55,y+6);
     if(s.entreprise){doc.setTextColor(43,108,176);doc.text('En entreprise',80,y+6);}
-    else if(s.absent){doc.setTextColor(...ROUGE);doc.text('Absent(e)',80,y+6);}
+    else if(s.absent){doc.setTextColor(...ROUGE);doc.text(libelleAbsence(s.dataN),80,y+6);}
     else{doc.setTextColor(...VERT);doc.text('Présent(e)',80,y+6);}
     doc.setTextColor(...BLEU_FONCE);
     doc.text(s.hP>0?s.hP+'h':'—',112,y+6);
@@ -3627,7 +3618,7 @@ const sigForm = !!imgForm || (!s.isRetro && s.formSigne);
       try{dessinerSignature(doc,s.dataN.matin_alt||s.dataN.am_alt,145,y,null,null); if(false) doc.addImage(s.dataN.matin_alt||s.dataN.am_alt,'JPEG',143,y+1,22,8);}catch(e){doc.setTextColor(...VERT);doc.text('Signe',145,y+6);}
     }else{
       doc.setTextColor(s.absent?ROUGE[0]:sigAlt?VERT[0]:GRIS[0],s.absent?ROUGE[1]:sigAlt?VERT[1]:GRIS[1],s.absent?ROUGE[2]:sigAlt?VERT[2]:GRIS[2]);
-      doc.text(s.absent?'Absent':sigAlt?'Signe':'En attente',145,y+6);
+      doc.text(s.absent?mentionJustif(s.dataN):sigAlt?'Signe':'En attente',145,y+6);
     }
     if(!s.absent && imgForm){
       dessinerSignature(doc, imgForm, 172, y, null, null);
@@ -3797,9 +3788,10 @@ async function exporterPDFFCAdmin(listeFC, titreFichier){
         try{ dessinerSignature(doc,img,x,yy,null,null); }
         catch(e){ doc.setTextColor.apply(doc,VERT); doc.text('Signé',x,yy+6); }
       } else {
-        doc.setTextColor.apply(doc,absent?ROUGE:GRIS); doc.text(absent?'Absent':'En attente',x,yy+6);
+        doc.setTextColor.apply(doc,absent?ROUGE:GRIS); doc.text(absent?(justif||'Absent'):'En attente',x,yy+6);
       }
     }
+    var justif = null;   // mention justifiée / non justifiée, posée ligne par ligne (colonne stagiaire)
     for(const s of detail){
       const ds=s.date.getDate()+' '+moisFr[s.date.getMonth()]+' '+s.date.getFullYear();
       const lignes = s.auto
@@ -3832,7 +3824,9 @@ async function exporterPDFFCAdmin(listeFC, titreFichier){
           doc.text('Rech. stage / révisions',145,y+6); doc.text('validé par le centre',172,y+6);
           doc.setFontSize(7);
         } else {
+          justif = mentionJustif(s.data);
           signatureOuEtat(l.alt,145,y,s.absent);
+          justif = null;
           signatureOuEtat(l.form,172,y,s.absent);
         }
         doc.setDrawColor(230,230,230); doc.line(15,y+10,195,y+10);
