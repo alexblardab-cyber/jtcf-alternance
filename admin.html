@@ -3255,12 +3255,18 @@ function estImageSig(v){ return typeof v==='string' && v.indexOf('data:image')==
 function estSigGlobale(v){ return typeof v==='string' && v.indexOf('global_sign_')===0; }
 // Absence dans les PDF : motif et justificatif, au lieu d'un simple « Absent »
 // (demande d'Alex du 2 décembre 2026, cas de Loelia le 9 novembre : arrêt maladie justifié).
+// Le motif peut être lui-même « Absence justifiée » / « Absence non justifiée » :
+// il fait alors foi, et on ne le répète pas dans la colonne Présence.
 function libelleAbsence(data){
   var m = data && data.motif ? String(data.motif) : '';
-  return m ? ('Absent · ' + m).substring(0, 22) : 'Absent(e)';
+  if (!m || /justifi/i.test(m)) return 'Absent(e)';
+  return ('Absent · ' + m).substring(0, 24);
 }
 function mentionJustif(data){
-  return (data && data.justificatif) ? 'Abs. justifiée' : 'Abs. non justifiée';
+  var m = data && data.motif ? String(data.motif) : '';
+  if (/non justifi/i.test(m)) return 'Abs. non justifiée';
+  if (/justifi/i.test(m) || (data && data.justificatif)) return 'Abs. justifiée';
+  return 'Abs. non justifiée';
 }
 function dessinerSignature(doc, val, x, y, VERT, GRIS){
   if (estImageSig(val)) {
