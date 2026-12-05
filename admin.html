@@ -186,7 +186,7 @@
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-val or" id="kpiTotal">—</div><div class="kpi-lbl">Alternants actifs</div></div>
       <div class="kpi-card"><div class="kpi-val" style="color:var(--or);" id="kpiFC">—</div><div class="kpi-lbl">Stagiaires FC</div></div>
-      <div class="kpi-card"><div class="kpi-val vert" id="kpiLundi">—</div><div class="kpi-lbl">Groupe Lundi</div></div>
+      <div class="kpi-card"><div class="kpi-val vert" id="kpiLundi">—</div><div class="kpi-lbl" id="kpiLundiLbl">Groupe du jour</div></div>
       <div class="kpi-card"><div class="kpi-val rouge" id="kpiAbsents">0</div><div class="kpi-lbl">Absences ce mois</div></div>
     </div>
     <div class="card">
@@ -802,8 +802,11 @@ async function chargerDashboard() {
   document.getElementById('todayDate').textContent = formatDate(today);
   document.getElementById('kpiTotal').textContent = allAlternants.length;
   document.getElementById('kpiFC').textContent = allFC.length;
-  document.getElementById('kpiLundi').textContent = allAlternants.filter(a=>a.jourCentre==='Lundi').length;
   const jourNom = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'][today.getDay()];
+  // Groupe du jour (le week-end : le groupe du lundi qui arrive)
+  const jourGroupe = (today.getDay()===0 || today.getDay()===6) ? 'Lundi' : jourNom;
+  document.getElementById('kpiLundi').textContent = allAlternants.filter(a=>a.jourCentre===jourGroupe).length;
+  document.getElementById('kpiLundiLbl').textContent = 'Groupe ' + jourGroupe + ((today.getDay()===0 || today.getDay()===6) ? ' (prochain)' : '');
   const jourNum = today.getDay();
   const altAujourdhui = allAlternants.filter(a => a.jourCentre === jourNom && !JTCF.congeAlt(a, today));   // congés entreprise exclus
   const jourMapFC = {'Lundi':1,'Mardi':2,'Mercredi':3,'Jeudi':4,'Vendredi':5};
