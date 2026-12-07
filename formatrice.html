@@ -147,7 +147,7 @@
   <div class="welcome">
     <div class="welcome-left">
       <div class="name" id="headerNom">👩‍🏫 Espace Formatrice</div>
-      <div class="role">Fontaine Emilie · Tous les alternants</div>
+      <div class="role" id="headerRole">Espace formatrice</div>
       <div class="badge">✏️ Formatrice</div>
     </div>
     <button class="btn-logout" id="btnLogout">🚪 Quitter</button>
@@ -515,6 +515,11 @@ function verifierAcces() {
 // Masquer les onglets non autorisés
 function appliquerAcces() {
   document.getElementById('headerNom').textContent = '👩‍🏫 ' + profil.nom;
+  // Sous-titre : avant le 7 décembre 2026, « Fontaine Emilie · Tous les alternants » était écrit en dur pour tout le monde.
+  var role = profil.secteur === 'nord' ? 'Stagiaires de Saint-Denis' : (profil.acces === 'total' ? 'Tous les apprenants' : 'Formatrice');
+  document.getElementById('headerRole').textContent = role;
+  var sub = document.querySelector('.logo-sub');
+  if (sub && profil.secteur === 'nord') sub.textContent = 'Saint-Denis · Formatrice';
   const tousOnglets = ['dashboard','emargement','apprenants','fc','groupes','recap','drive'];
   tousOnglets.forEach(function(id) {
     const btn = document.querySelector('.nav-btn[data-target="' + id + '"]');
@@ -539,7 +544,11 @@ function appliquerAcces() {
 
 await new Promise((resolve) => {
   onAuthStateChanged(auth, (user) => {
-    if (user) { resolve(); return; }
+    // Les profils du Nord (FORM04, FORM05) ont un compte e-mail : sans lui, la session
+    // anonyme ouverte par la page de connexion ne peut pas enregistrer le paraphe
+    // (« permission denied », Pamela, 7 décembre 2026).
+    var emailExige = profil.secteur === 'nord';
+    if (user && !(emailExige && user.isAnonymous)) { resolve(); return; }
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;background:#1a2530;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:sans-serif;';
     overlay.innerHTML = `
