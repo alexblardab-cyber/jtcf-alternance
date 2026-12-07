@@ -1887,10 +1887,14 @@ document.querySelectorAll('.btn-effacer').forEach(function(btn) {
   btn.addEventListener('touchend',effacer,{passive:false}); btn.addEventListener('click',effacer);
 });
 
-document.getElementById('ficheBtnPrev').addEventListener('touchend',function(e){e.preventDefault();if(semIdx>0){semIdx--;updateFicheEmarg();}},{passive:false});
-document.getElementById('ficheBtnPrev').addEventListener('click',function(){if(semIdx>0){semIdx--;updateFicheEmarg();}});
-document.getElementById('ficheBtnNext').addEventListener('touchend',function(e){e.preventDefault();if(semIdx<seances.length-1){semIdx++;updateFicheEmarg();}},{passive:false});
-document.getElementById('ficheBtnNext').addEventListener('click',function(){if(semIdx<seances.length-1){semIdx++;updateFicheEmarg();}});
+// Préc. / Suiv. : la fiche d'un stagiaire FC doit se relire dans emargementsFC.
+// Avant le 7 décembre 2026, ces boutons appelaient toujours la version alternant :
+// la date changeait mais les cases restaient celles du jour d'ouverture (Pamela).
+function rafraichirFiche(){ if (currentFC && !currentAlt) updateFicheEmargFC(); else updateFicheEmarg(); }
+document.getElementById('ficheBtnPrev').addEventListener('touchend',function(e){e.preventDefault();if(semIdx>0){semIdx--;rafraichirFiche();}},{passive:false});
+document.getElementById('ficheBtnPrev').addEventListener('click',function(){if(semIdx>0){semIdx--;rafraichirFiche();}});
+document.getElementById('ficheBtnNext').addEventListener('touchend',function(e){e.preventDefault();if(semIdx<seances.length-1){semIdx++;rafraichirFiche();}},{passive:false});
+document.getElementById('ficheBtnNext').addEventListener('click',function(){if(semIdx<seances.length-1){semIdx++;rafraichirFiche();}});
 
 function retourListe(e) {
   e.preventDefault();
