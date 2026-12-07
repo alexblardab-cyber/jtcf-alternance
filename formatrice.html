@@ -1864,6 +1864,16 @@ document.querySelectorAll('.btn-valider').forEach(function(btn) {
     const imageData = canvas.toDataURL();
     const blank = document.createElement('canvas'); blank.width=canvas.width; blank.height=canvas.height;
     if (imageData===blank.toDataURL()) { alert('Veuillez signer avant de valider.'); return; }
+    // Stagiaire FC : avant le 7 décembre 2026, ce cas n'existait qu'au toucher (téléphone) ;
+    // au clic de souris, la signature d'un FC n'était jamais enregistrée (Pamela).
+    if (currentFC && !currentAlt) {
+      const keyFC = getFCKey(seances[semIdx]);
+      await set(ref(db,'emargementsFC/'+keyFC+'/'+slot), imageData);
+      videCache();
+      await updateFicheEmargFC();
+      return;
+    }
+    if (!currentAlt) return;
     const key = getKey(currentAlt.id, seances[semIdx]);
     await set(ref(db,'emargements/'+key+'/'+slot), imageData);
     videCache();
@@ -2107,23 +2117,8 @@ async function updateFicheEmargFC() {
   initCanvases();
 }
 
-document.querySelectorAll('.btn-valider').forEach(function(btn) {
-  btn.addEventListener('touchend', async function(e) {
-    e.preventDefault();
-    if (!currentFC) return;
-    const slot = btn.getAttribute('data-slot');
-    const canvasMap = {'matin_form':'ficheCanvasMatinForm','am_form':'ficheCanvasAMForm'};
-    const canvas = document.getElementById(canvasMap[slot]);
-    if (!canvas) return;
-    const imageData = canvas.toDataURL();
-    const blank = document.createElement('canvas'); blank.width=canvas.width; blank.height=canvas.height;
-    if (imageData===blank.toDataURL()) { alert('Veuillez signer avant de valider.'); return; }
-    const key = getFCKey(seances[semIdx]);
-    await set(ref(db,'emargementsFC/'+key+'/'+slot), imageData);
-    videCache();
-    await updateFicheEmargFC();
-  }, {passive:false});
-});
+// (Ancien second gestionnaire « Valider » pour les FC, au toucher seulement :
+//  fusionné dans le gestionnaire unique ci-dessus le 7 décembre 2026.)
 
 // ===== SIGNATURE GLOBALE PAR JOUR (alternants) =====
 async function signerGlobalJour(jour, period) {
